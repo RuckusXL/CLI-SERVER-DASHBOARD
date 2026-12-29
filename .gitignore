@@ -1,0 +1,4 @@
+__pycache__/
+
+# Your own service list can hold private addresses
+services.json

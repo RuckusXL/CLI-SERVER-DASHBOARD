@@ -1,0 +1,5 @@
+[
+    {"name": "Plex", "host": "127.0.0.1", "port": 32400},
+    {"name": "SSH", "host": "127.0.0.1", "port": 22},
+    {"name": "Wazuh dashboard", "host": "127.0.0.1", "port": 443}
+]
