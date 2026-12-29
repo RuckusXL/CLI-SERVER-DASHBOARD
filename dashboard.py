@@ -1,0 +1,72 @@
+"""A command-line dashboard that shows the health of this computer and its services."""
+
+import argparse
+import os
+import platform
+import sys
+import time
+from datetime import datetime
+
+from metrics import get_cpu, get_disks, get_memory, get_uptime
+from services import check_service, load_services
+
+# Monitoring tools like Nagios use these exit codes
+EXIT_CODES = {"OK": 0, "WARNING": 1, "CRITICAL": 2}
+EXIT_UNKNOWN = 3
+
+
+def run_checks(services):
+    checks = [get_cpu(), get_memory()] + get_disks()
+    return checks + [check_service(service) for service in services]
+
+
+def get_overall(checks):
+    """The overall status is the worst single status."""
+    return max((check["status"] for check in checks), key=EXIT_CODES.get)
+
+
+def show(checks):
+    print("========== SERVER DASHBOARD ==========")
+    print(f"Host:   {platform.node()} ({platform.system()})")
+    print(f"Time:   {datetime.now():%Y-%m-%d %H:%M:%S}")
+    print(f"Uptime: {get_uptime()}\n")
+
+    width = max(len(check["name"]) for check in checks) + 2
+    for check in checks:
+        print(f"{'[' + check['status'] + ']':<12}{check['name']:<{width}}{check['detail']}")
+
+    print(f"\nOverall: {get_overall(checks)}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Show the health of this computer and its services.")
+    parser.add_argument("--services", metavar="FILE", help="JSON list of services to check")
+    parser.add_argument("--watch", metavar="SECONDS", type=int, help="refresh every this many seconds until you press Ctrl+C")
+    args = parser.parse_args()
+
+    try:
+        services = load_services(args.services) if args.services else []
+    except (OSError, ValueError) as error:
+        print(f"Can't use the service list: {error}", file=sys.stderr)
+        return EXIT_UNKNOWN
+
+    if args.watch is None:
+        checks = run_checks(services)
+        show(checks)
+        return EXIT_CODES[get_overall(checks)]
+
+    os.system("")  # Lets older Windows terminals understand the clear-screen code below
+    try:
+        while True:
+            checks = run_checks(services)
+            print("\033[2J\033[H", end="")
+            show(checks)
+            print("\nPress Ctrl+C to stop", flush=True)
+            time.sleep(max(args.watch, 1))
+    except KeyboardInterrupt:
+        print("\nStopped")
+        return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
