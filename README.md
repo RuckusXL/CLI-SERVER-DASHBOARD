@@ -44,7 +44,7 @@ Overall: WARNING
 
 | Option | What it does |
 | --- | --- |
-| `--watch 5` | Refreshes every 5 seconds until you press Ctrl+C |
+| `--watch 5` | Refreshes every 5 seconds until you press Ctrl+C, and lists the last 5 status changes |
 | `--services services.json` | Also checks the services in that file |
 | `--log history.csv` | Adds every result to a CSV file you can open in Excel. The file keeps growing |
 

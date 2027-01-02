@@ -4,7 +4,7 @@ import socket
 import tempfile
 import unittest
 
-from dashboard import get_overall
+from dashboard import find_changes, get_overall
 from history import log_checks
 from metrics import format_uptime, get_cpu, get_memory, get_status
 from services import check_service, load_services
@@ -28,6 +28,14 @@ class OverallTests(unittest.TestCase):
     def test_worst_status_wins(self):
         checks = [{"status": s} for s in ("OK", "CRITICAL", "WARNING")]
         self.assertEqual(get_overall(checks), "CRITICAL")
+
+
+class ChangeTests(unittest.TestCase):
+    def test_only_changed_statuses_are_reported(self):
+        previous = {"Plex": "OK", "CPU": "OK"}
+        checks = [{"name": "Plex", "status": "CRITICAL"}, {"name": "CPU", "status": "OK"},
+                  {"name": "New drive", "status": "WARNING"}]
+        self.assertEqual(find_changes(previous, checks), ["Plex: OK -> CRITICAL"])
 
 
 class HistoryTests(unittest.TestCase):

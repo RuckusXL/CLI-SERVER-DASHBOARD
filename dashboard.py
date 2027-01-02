@@ -26,6 +26,16 @@ def get_overall(checks):
     return max((check["status"] for check in checks), key=EXIT_CODES.get)
 
 
+def find_changes(previous, checks):
+    """Describe every check whose status is different from last time."""
+    changes = []
+    for check in checks:
+        before = previous.get(check["name"])
+        if before and before != check["status"]:
+            changes.append(f"{check['name']}: {before} -> {check['status']}")
+    return changes
+
+
 def show(checks):
     print("========== SERVER DASHBOARD ==========")
     print(f"Host:   {platform.node()} ({platform.system()})")
@@ -69,12 +79,24 @@ def main():
         return EXIT_CODES[get_overall(checks)]
 
     os.system("")  # Lets older Windows terminals understand the clear-screen code below
+    previous = {}
+    recent = []
     try:
         while True:
             checks = run_checks(services)
             print("\033[2J\033[H", end="")
             show(checks)
             save(args.log, checks)
+
+            # Keep the latest changes on screen, because each refresh clears it
+            now = f"{datetime.now():%H:%M:%S}"
+            recent = (recent + [f"{now}  {change}" for change in find_changes(previous, checks)])[-5:]
+            previous = {check["name"]: check["status"] for check in checks}
+            if recent:
+                print("\nRecent changes:")
+                for line in recent:
+                    print(f"  {line}")
+
             print("\nPress Ctrl+C to stop", flush=True)
             time.sleep(max(args.watch, 1))
     except KeyboardInterrupt:
