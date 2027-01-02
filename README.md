@@ -91,7 +91,7 @@ Without `--watch`, the exit code tells other tools the result, using the same nu
 python -m unittest
 ```
 
-GitHub also runs them on Linux and Windows after every push to `main`.
+GitHub also runs them on Linux and Windows after every push.
 
 ## Where it started
 
