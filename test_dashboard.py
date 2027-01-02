@@ -1,9 +1,11 @@
+import csv
 import os
 import socket
 import tempfile
 import unittest
 
 from dashboard import get_overall
+from history import log_checks
 from metrics import format_uptime, get_cpu, get_memory, get_status
 from services import check_service, load_services
 
@@ -26,6 +28,19 @@ class OverallTests(unittest.TestCase):
     def test_worst_status_wins(self):
         checks = [{"status": s} for s in ("OK", "CRITICAL", "WARNING")]
         self.assertEqual(get_overall(checks), "CRITICAL")
+
+
+class HistoryTests(unittest.TestCase):
+    def test_rows_are_added_under_one_header(self):
+        checks = [{"name": "CPU", "status": "OK", "detail": "5% used, 2 cores"}]
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "history.csv")
+            log_checks(path, checks)
+            log_checks(path, checks)
+            with open(path, newline="") as f:
+                rows = list(csv.reader(f))
+        self.assertEqual(rows[0], ["time", "check", "status", "detail"])
+        self.assertEqual([row[1:] for row in rows[1:]], [["CPU", "OK", "5% used, 2 cores"]] * 2)
 
 
 class ServiceTests(unittest.TestCase):

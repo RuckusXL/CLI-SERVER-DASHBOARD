@@ -2,3 +2,6 @@ __pycache__/
 
 # Your own service list can hold private addresses
 services.json
+
+# Logs show details about your computer
+*.csv
